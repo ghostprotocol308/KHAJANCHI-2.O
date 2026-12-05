@@ -1,3 +1,4 @@
+
 name: Deploy KHAZANCHI from ZIP
 
 on:
@@ -17,36 +18,57 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Unzip project
+
+      - name: Extract project ZIP
         run: unzip -q khazanchi-pwa-final.zip -d app
+
       - name: Install dependencies
         working-directory: app/khazanchi-pwa
         run: npm ci --no-fund
-      - name: Typecheck
+
+      - name: Production Security Audit
+        working-directory: app/khazanchi-pwa
+        run: npm audit --omit=dev
+
+      - name: TypeScript Typecheck
         working-directory: app/khazanchi-pwa
         run: npm run typecheck
-      - name: Test
+
+      - name: Run Tests
         working-directory: app/khazanchi-pwa
         run: npm test
-      - name: Build
+
+      - name: Production Build
         working-directory: app/khazanchi-pwa
         run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
         with:
           path: app/khazanchi-pwa/dist
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+
     steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actio
+        ns/deploy-pages@v4
