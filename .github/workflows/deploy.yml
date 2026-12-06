@@ -29,7 +29,7 @@ jobs:
           node-version: 22
 
       - name: Extract project ZIP
-        run: unzip -q KHAZANCHI-PWA-final.zip -d app
+        run: unzip -q khazanchi-pwa-final.zip -d app
 
       - name: Install dependencies
         working-directory: app/khazanchi-pwa
