@@ -29,26 +29,45 @@ jobs:
           node-version: 22
 
       - name: Extract project ZIP
-        run: unzip -q khazanchi-pwa-final.zip -d app
+        run: |
+          set -e
+          mkdir -p app
+          test -f khazanchi-pwa-final.zip
+          unzip -q khazanchi-pwa-final.zip -d app
+
+          PACKAGE_JSON="$(find app -type f -name package.json -print -quit)"
+
+          if [ -z "$PACKAGE_JSON" ]; then
+            INNER_ZIP="$(find app -type f -name khazanchi-pwa.zip -print -quit)"
+            test -n "$INNER_ZIP"
+            mkdir -p app/inner
+            unzip -q "$INNER_ZIP" -d app/inner
+            PACKAGE_JSON="$(find app/inner -type f -name package.json -print -quit)"
+          fi
+
+          test -n "$PACKAGE_JSON"
+          PROJECT_DIR="$(dirname "$PACKAGE_JSON")"
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project found: $PROJECT_DIR"
 
       - name: Install dependencies
-        working-directory: app/khazanchi-pwa
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npm ci --no-fund
 
       - name: Production Security Audit
-        working-directory: app/khazanchi-pwa
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npm audit --omit=dev
 
       - name: TypeScript Typecheck
-        working-directory: app/khazanchi-pwa
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npm run typecheck
 
       - name: Run Tests
-        working-directory: app/khazanchi-pwa
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npm test
 
       - name: Production Build
-        working-directory: app/khazanchi-pwa
+        working-directory: ${{ env.PROJECT_DIR }}
         run: npm run build
 
       - name: Configure GitHub Pages
@@ -57,7 +76,7 @@ jobs:
       - name: Upload Pages Artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: app/khazanchi-pwa/dist
+          path: ${{ env.PROJECT_DIR }}/dist
 
   deploy:
     needs: build
@@ -71,4 +90,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
-        
